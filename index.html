@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高考加油 ✨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a0a1f 0%, #2d1b3d 50%, #1a0a1f 100%);
+            overflow: hidden;
+            font-family: 'ZCOOL XiaoWei', 'Noto Serif SC', serif;
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .input-wrapper.hidden {
+            opacity: 0;
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+
+        .default-text {
+            color: #ffc0cb;
+            font-size: clamp(1.2rem, 4vw, 1.8rem);
+            text-align: center;
+            line-height: 1.8;
+            text-shadow: 0 0 20px rgba(255, 182, 193, 0.5);
+            letter-spacing: 0.15em;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        textarea {
+            width: 280px;
+            max-width: 90vw;
+            height: 80px;
+            padding: 14px 18px;
+            font-size: 1rem;
+            font-family: inherit;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 182, 193, 0.4);
+            border-radius: 20px;
+            color: #ffd1dc;
+            resize: none;
+            outline: none;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        textarea::placeholder {
+            color: rgba(255, 182, 193, 0.5);
+        }
+
+        textarea:focus {
+            border-color: rgba(255, 182, 193, 0.8);
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 25px rgba(255, 182, 193, 0.3);
+        }
+
+        .go-btn {
+            padding: 14px 36px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #ff9a9e 100%);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(255, 154, 158, 0.4);
+            letter-spacing: 0.1em;
+        }
+
+        .go-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(255, 154, 158, 0.6);
+        }
+
+        .go-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .particle-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(2rem, 8vw, 4rem);
+            color: #fff;
+            text-align: center;
+            line-height: 1.6;
+            text-shadow:
+                0 0 10px rgba(255, 182, 193, 0.8),
+                0 0 30px rgba(255, 182, 193, 0.6),
+                0 0 50px rgba(255, 182, 193, 0.4);
+            letter-spacing: 0.2em;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .particle-text.visible {
+            opacity: 1;
+        }
+
+        @media (max-width: 480px) {
+            .input-group {
+                flex-direction: column;
+                align-items: center;
+            }
+            textarea {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <div class="container">
+        <div class="input-wrapper" id="inputWrapper">
+            <div class="default-text">高考加油。开心就好。不要有负担。</div>
+            <div class="input-group">
+                <textarea id="textInput" placeholder="输入你想对她说的话..."></textarea>
+                <button class="go-btn" id="goBtn">GO!</button>
+            </div>
+        </div>
+        <div class="particle-text" id="particleText"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const inputWrapper = document.getElementById('inputWrapper');
+        const textInput = document.getElementById('textInput');
+        const goBtn = document.getElementById('goBtn');
+        const particleText = document.getElementById('particleText');
+
+        let width, height;
+        let stars = [];
+        let particles = [];
+        let animationId;
+        let isAnimating = false;
+
+        const defaultText = '高考加油。开心就好。不要有负担。';
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Star class for background
+        class Star {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.3;
+                this.speedY = (Math.random() - 0.5) * 0.3;
+                this.opacity = Math.random() * 0.8 + 0.2;
+                this.twinkleSpeed = Math.random() * 0.02 + 0.01;
+                this.twinklePhase = Math.random() * Math.PI * 2;
+                // Pink color variations
+                const colors = [
+                    'rgba(255, 182, 193,',    // light pink
+                    'rgba(255, 192, 203,',    // pink
+                    'rgba(255, 222, 233,',    // very light pink
+                    'rgba(238, 169, 184,',    // dusty rose
+                    'rgba(255, 105, 180,',    // hot pink
+                ];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.twinklePhase += this.twinkleSpeed;
+
+                if (this.x < 0 || this.x > width || this.y < 0 || this.y > height) {
+                    this.reset();
+                    if (this.x > width) this.x = width;
+                    if (this.y > height) this.y = height;
+                }
+            }
+
+            draw() {
+                const twinkle = (Math.sin(this.twinklePhase) + 1) / 2;
+                const currentOpacity = this.opacity * (0.5 + twinkle * 0.5);
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color + currentOpacity + ')';
+                ctx.fill();
+
+                // Glow effect
+                if (this.size > 1.5) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size * 2, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color + (currentOpacity * 0.3) + ')';
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Particle class for text animation
+        class Particle {
+            constructor(x, y, char, targetX, targetY) {
+                this.x = x;
+                this.y = y;
+                this.char = char;
+                this.targetX = targetX;
+                this.targetY = targetY;
+                this.size = Math.random() * 8 + 14;
+                this.speedX = (Math.random() - 0.5) * 15;
+                this.speedY = (Math.random() - 0.5) * 15;
+                this.opacity = 1;
+                this.life = 0;
+                this.maxLife = 100 + Math.random() * 50;
+                this.color = `hsla(${340 + Math.random() * 30}, 100%, ${70 + Math.random() * 20}%, `;
+            }
+
+            update() {
+                this.life++;
+
+                // Move towards target with easing
+                const progress = Math.min(this.life / this.maxLife, 1);
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+
+                this.x = this.x + (this.targetX - this.x) * 0.03 * easeProgress;
+                this.y = this.y + (this.targetY - this.y) * 0.03 * easeProgress;
+
+                // Scatter effect
+                this.speedX *= 0.98;
+                this.speedY *= 0.98;
+
+                if (progress > 0.7) {
+                    this.opacity = 1 - ((progress - 0.7) / 0.3);
+                }
+
+                return this.life < this.maxLife;
+            }
+
+            draw() {
+                ctx.font = `${this.size}px 'ZCOOL XiaoWei', 'Noto Serif SC', serif`;
+                ctx.fillStyle = this.color + this.opacity + ')';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.char, this.x, this.y);
+            }
+        }
+
+        // Initialize stars
+        function initStars() {
+            stars = [];
+            const starCount = Math.floor((width * height) / 8000);
+            for (let i = 0; i < starCount; i++) {
+                stars.push(new Star());
+            }
+        }
+
+        // Get text pixel positions
+        function getTextPixels(text) {
+            const fontSize = Math.min(48, width / 12);
+            ctx.font = `${fontSize}px 'ZCOOL XiaoWei', 'Noto Serif SC', serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const lines = text.split('\n');
+            const lineHeight = fontSize * 1.4;
+            const totalHeight = lines.length * lineHeight;
+            const startY = height / 2 - totalHeight / 2 + lineHeight / 2;
+
+            const pixels = [];
+
+            lines.forEach((line, lineIndex) => {
+                const metrics = ctx.measureText(line);
+                const startX = (width - metrics.width) / 2;
+
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    const charWidth = ctx.measureText(char).width;
+                    const x = startX + charWidth / 2 + (i > 0 ?
+                        ctx.measureText(line.substring(0, i)).width : 0);
+                    const y = startY + lineIndex * lineHeight;
+
+                    // Add some randomness for particle effect
+                    const offsetX = (Math.random() - 0.5) * 30;
+                    const offsetY = (Math.random() - 0.5) * 30;
+
+                    pixels.push({
+                        x: width / 2 + offsetX,
+                        y: height / 2 + offsetY,
+                        char: char,
+                        targetX: x,
+                        targetY: y
+                    });
+                }
+            });
+
+            return pixels;
+        }
+
+        // Scatter particles
+        function scatterParticles() {
+            const text = textInput.value.trim() || defaultText;
+            const pixels = getTextPixels(text);
+
+            // Clear existing particles
+            particles = [];
+
+            // Create particles at random positions then scatter
+            pixels.forEach((pixel, index) => {
+                const delay = Math.random() * 500;
+                setTimeout(() => {
+                    const particle = new Particle(
+                        Math.random() * width,
+                        Math.random() * height,
+                        pixel.char,
+                        pixel.targetX,
+                        pixel.targetY
+                    );
+                    // Give initial scatter velocity
+                    particle.speedX = (Math.random() - 0.5) * 30;
+                    particle.speedY = (Math.random() - 0.5) * 30;
+                    particles.push(particle);
+                }, delay);
+            });
+
+            // Show the text element briefly
+            particleText.textContent = text;
+            particleText.classList.add('visible');
+
+            setTimeout(() => {
+                particleText.classList.remove('visible');
+            }, 2000);
+        }
+
+        // Animation loop
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Update and draw stars
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+
+            // Update and draw particles
+            particles = particles.filter(particle => {
+                const alive = particle.update();
+                if (alive) particle.draw();
+                return alive;
+            });
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // Event listeners
+        goBtn.addEventListener('click', () => {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            inputWrapper.classList.add('hidden');
+
+            setTimeout(() => {
+                scatterParticles();
+
+                // Wait for animation to complete
+                const checkComplete = setInterval(() => {
+                    if (particles.length === 0) {
+                        clearInterval(checkComplete);
+                        isAnimating = false;
+                        inputWrapper.classList.remove('hidden');
+                    }
+                }, 100);
+            }, 300);
+        });
+
+        textInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                goBtn.click();
+            }
+        });
+
+        // Initialize
+        initStars();
+        animate();
+
+        // Re-init stars on resize
+        window.addEventListener('resize', () => {
+            setTimeout(initStars, 100);
+        });
+    </script>
+</body>
+</html>
